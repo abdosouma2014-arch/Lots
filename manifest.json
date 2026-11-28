@@ -1,8 +1,8 @@
 {
-  "name": "تسجيل الحصص",
-  "short_name": "الحصص",
-  "lang": "ar",
-  "dir": "rtl",
+  "name": "Enregistrement des lots",
+  "short_name": "Lots",
+  "lang": "fr",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="fr" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تسجيل الحصص</title>
+<title>Enregistrement des lots</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1f6b4a">
 <link rel="icon" href="icon-192.png">
@@ -13,7 +13,9 @@
 @media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b231e;--ink:#e8efe9;--mut:#9aaa9f;--acc:#4cc38a;--line:#2e3a32;--bad:#ff8a80}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Tahoma,Arial,sans-serif;padding:14px;max-width:560px;margin-inline:auto}
-h1{font-size:20px;margin:6px 0 12px}
+h1{font-size:20px;margin:6px 0 2px}
+.sub{font-size:15px;font-weight:400;color:var(--mut);line-height:1.4}
+.sub2{font-size:14px;font-weight:300;margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
 label{display:block;font-size:14px;color:var(--mut);margin:8px 0 4px}
 input[type=text],input[type=search],input[type=number]{width:100%;padding:12px;font-size:18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -21,48 +23,56 @@ input[readonly]{opacity:.9}
 button{font:inherit;padding:12px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;width:100%;margin-top:10px}
 button.sec{background:transparent;color:var(--acc)}
 .row{display:flex;gap:8px}.row>*{flex:1}
+#setup{padding:8px 12px;font-size:13px}
+#setup input[type=file]{font-size:13px;width:100%;margin-top:4px}
+#setup #count{font-size:12px;margin-top:2px}
+#setup details{font-size:12px;color:var(--mut);margin-top:4px}
+#setup summary{cursor:pointer}
 .wrap{position:relative}
 #sug{display:none;position:absolute;inset-inline:0;top:100%;z-index:5;max-height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--acc);border-radius:8px;margin-top:2px}
 #sug div{padding:10px 12px;border-bottom:1px solid var(--line)}
 #sug div:last-child{border-bottom:0}
-#sug b{display:block;font-size:17px;direction:ltr;text-align:right}
-#sug small{color:var(--mut);direction:ltr;display:block;text-align:right}
+#sug b{display:block;font-size:17px;direction:ltr;text-align:left}
+#sug small{color:var(--mut);direction:ltr;display:block;text-align:left}
 #msg{min-height:22px;font-size:14px;margin-top:6px}
 .bad{color:var(--bad)}.ok{color:var(--acc)}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{border-bottom:1px solid var(--line);padding:6px;text-align:right;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-space:nowrap}
 </style>
 </head>
 <body>
-<h1>تسجيل الحصص</h1>
+<h1>Enregistrement des lots</h1>
+<div class="sub">Gestionnaire des stocks</div>
+<div class="sub sub2">DerradjiAbdallah</div>
 
 <div class="card" id="setup">
-  <b>1) تحميل قاعدة السلع (مرة واحدة)</b>
-  <p style="font-size:14px;color:var(--mut);margin:4px 0">احفظ الشيت من Excel بصيغة <b>CSV UTF-8</b>، بأعمدة بهذا الترتيب: كود السلعة، اسم السلعة، رقم الحصة، تاريخ الانتهاء. ثم اختره هنا.</p>
+  <b>1) Charger la base des articles</b>
   <input type="file" id="file" accept=".csv,.txt">
-  <div id="count" style="font-size:14px;margin-top:6px"></div>
+  <div id="count"></div>
+  <details><summary>Aide</summary>Enregistrez la feuille Excel au format <b>CSV UTF-8</b>, avec les colonnes dans cet ordre : code article, désignation, numéro de lot, date de péremption. Puis sélectionnez-la ici (une seule fois).</details>
+</div>
 </div>
 
 <div class="card">
-  <label>رقم الحصة</label>
+  <label>Numéro de lot</label>
   <div class="wrap">
-    <input type="search" id="lot" inputmode="text" autocomplete="off" placeholder="اكتب أول أو آخر 4 أرقام">
+    <input type="search" id="lot" inputmode="text" autocomplete="off" placeholder="Saisir 4 caractères du lot">
     <div id="sug"></div>
   </div>
-  <label>اسم السلعة</label><input type="text" id="name" readonly>
-  <label>الكود</label><input type="text" id="code" readonly>
-  <label>تاريخ نهاية الصلاحية</label><input type="text" id="exp" readonly>
+  <label>Désignation</label><input type="text" id="name" readonly>
+  <label>Code</label><input type="text" id="code" readonly>
+  <label>Date de péremption</label><input type="text" id="exp" readonly>
   <div id="msg"></div>
-  <button id="save">حفظ</button>
+  <button id="save">Enregistrer</button>
 </div>
 
 <div class="card">
-  <b>السجل (<span id="n">0</span>)</b>
-  <div class="tw"><table id="tbl"><thead><tr><th>#</th><th>الكود</th><th>السلعة</th><th>الحصة</th><th>الانتهاء</th><th>وقت التسجيل</th></tr></thead><tbody></tbody></table></div>
+  <b>Registre (<span id="n">0</span>)</b>
+  <div class="tw"><table id="tbl"><thead><tr><th>#</th><th>Code</th><th>Désignation</th><th>Lot</th><th>Péremption</th><th>Date/heure</th></tr></thead><tbody></tbody></table></div>
   <div class="row">
-    <button class="sec" id="exp_csv">تصدير إلى Excel</button>
-    <button class="sec" id="clr">مسح السجل</button>
+    <button class="sec" id="exp_csv">Exporter vers Excel</button>
+    <button class="sec" id="clr">Effacer le registre</button>
   </div>
 </div>
 
@@ -91,7 +101,7 @@ function loadDB(rows){
     var lot=norm(r[2]); if(!lot||(i==0&&isNaN(parseFloat(r[2]))&&!/\d/.test(r[2])))return;
     DB[lot]={code:r[0].trim(),name:r[1].trim(),lot:r[2].trim(),exp:r[3].trim()};n++});
   sv("db",DB);show()}
-function show(){var n=Object.keys(DB).length;$("count").textContent=n?("تم تحميل "+n+" حصة — يعمل بدون إنترنت"):"لم يتم تحميل بيانات بعد";$("count").className=n?"ok":"bad"}
+function show(){var n=Object.keys(DB).length;$("count").textContent=n?(n+" lots chargés — fonctionne hors ligne"):"Aucune donnée chargée";$("count").className=n?"ok":"bad"}
 function render(){
   var tb=$("tbl").tBodies[0];tb.innerHTML="";
   LOG.forEach(function(e,i){var tr=tb.insertRow();[i+1,e.code,e.name,e.lot,e.exp,e.t].forEach(function(v){tr.insertCell().textContent=v})});
@@ -99,7 +109,7 @@ function render(){
 function look(){
   var k=norm($("lot").value);cur=DB[k]||null;
   $("name").value=cur?cur.name:"";$("code").value=cur?cur.code:"";$("exp").value=cur?cur.exp:"";
-  $("msg").textContent=k&&!cur?"رقم الحصة غير موجود":"";$("msg").className="bad"}
+  $("msg").textContent=k&&!cur?"Numéro de lot introuvable":"";$("msg").className="bad"}
 function hideSug(){$("sug").style.display="none"}
 function sugg(){
   var v=norm($("lot").value),box=$("sug");box.innerHTML="";
@@ -124,18 +134,18 @@ $("file").addEventListener("change",function(e){
   var f=e.target.files[0];if(!f)return;var fr=new FileReader();
   fr.onload=function(){loadDB(parseCSV(fr.result))};fr.readAsText(f,"UTF-8")});
 $("save").onclick=function(){
-  if(!cur){$("msg").textContent="اكتب رقم حصة صحيح أولاً";$("msg").className="bad";return}
-  LOG.push({code:cur.code,name:cur.name,lot:cur.lot,exp:cur.exp,t:new Date().toLocaleString("en-GB")});
+  if(!cur){$("msg").textContent="Saisissez d'abord un numéro de lot valide";$("msg").className="bad";return}
+  LOG.push({code:cur.code,name:cur.name,lot:cur.lot,exp:cur.exp,t:new Date().toLocaleString("fr-FR")});
   sv("log",LOG);render();
-  $("msg").textContent="تم الحفظ: "+cur.name;$("msg").className="ok";
+  $("msg").textContent="Enregistré : "+cur.name;$("msg").className="ok";
   $("lot").value="";hideSug();cur=null;$("name").value=$("code").value=$("exp").value="";$("lot").focus()};
 $("exp_csv").onclick=function(){
   if(!LOG.length)return;
-  var s="\uFEFF#,الكود,اسم السلعة,رقم الحصة,تاريخ الانتهاء,وقت التسجيل\n";
+  var s="\uFEFF#,Code,Désignation,Numéro de lot,Date de péremption,Date/heure\n";
   LOG.forEach(function(e,i){s+=[i+1,e.code,e.name,e.lot,e.exp,e.t].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(",")+"\n"});
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"}));
-  a.download="سجل_الحصص.csv";document.body.appendChild(a);a.click();a.remove()};
-$("clr").onclick=function(){if(confirm("مسح كل السجل؟ تأكد أنك صدّرته أولاً.")){LOG=[];sv("log",LOG);render()}};
+  a.download="registre_lots.csv";document.body.appendChild(a);a.click();a.remove()};
+$("clr").onclick=function(){if(confirm("Effacer tout le registre ? Assurez-vous de l'avoir exporté avant.")){LOG=[];sv("log",LOG);render()}};
 DB=ld("db")||{};LOG=ld("log")||[];show();render();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
