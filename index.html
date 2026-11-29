@@ -55,7 +55,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-spac
   <b>1) Charger la base des articles</b>
   <input type="file" id="file" accept=".csv,.txt">
   <div id="count"></div>
-  <details><summary>Aide</summary>Enregistrez la feuille Excel au format <b>CSV UTF-8</b>, avec les colonnes dans cet ordre : code article, désignation, numéro de lot, date de péremption. Puis sélectionnez-la ici (une seule fois).</details>
+  <details><summary>Aide</summary>Enregistrez la feuille Excel au format <b>CSV UTF-8</b>, avec les colonnes dans cet ordre : code article, désignation, numéro de lot, date de péremption, unité (facultatif). Puis sélectionnez-la ici (une seule fois).</details>
 </div>
 </div>
 
@@ -68,13 +68,15 @@ th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-spac
   <label>Désignation</label><input type="text" id="name" readonly>
   <label>Code</label><input type="text" id="code" readonly>
   <label>Date de péremption</label><input type="text" id="exp" readonly>
+  <label>Unité</label><input type="text" id="unit" list="units" autocomplete="off" placeholder="kg, un, ...">
+  <datalist id="units"><option value="kg"><option value="g"><option value="un"><option value="L"><option value="ml"><option value="m"><option value="boîte"><option value="sachet"></datalist>
   <div id="msg"></div>
   <button id="save">Enregistrer</button>
 </div>
 
 <div class="card">
   <b>Registre (<span id="n">0</span>)</b>
-  <div class="tw"><table id="tbl"><thead><tr><th>#</th><th>Code</th><th>Désignation</th><th>Lot</th><th>Péremption</th><th>Date/heure</th></tr></thead><tbody></tbody></table></div>
+  <div class="tw"><table id="tbl"><thead><tr><th>#</th><th>Code</th><th>Désignation</th><th>Lot</th><th>Péremption</th><th>Unité</th><th>Date/heure</th></tr></thead><tbody></tbody></table></div>
   <button id="del">Supprimer la ligne sélectionnée</button>
   <div class="row">
     <button class="sec" id="exp_csv">Exporter vers Excel</button>
@@ -84,7 +86,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-spac
 
 <div id="toast"></div>
 <script>
-var DB={}, LOG=[], cur=null, selIdx=-1, tt;
+var DB={}, UNITS={}, LOG=[], cur=null, selIdx=-1, tt;
 var $=function(i){return document.getElementById(i)};
 function ld(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -106,7 +108,7 @@ function loadDB(rows){
   rows.forEach(function(r,i){
     if(r.length<4)return;
     var lot=norm(r[2]); if(!lot||(i==0&&isNaN(parseFloat(r[2]))&&!/\d/.test(r[2])))return;
-    var e={code:r[0].trim(),name:r[1].trim(),lot:r[2].trim(),exp:r[3].trim()};
+    var e={code:r[0].trim(),name:r[1].trim(),lot:r[2].trim(),exp:r[3].trim(),unit:(r[4]||"").trim()};
     var L=DB[lot]=DB[lot]||[];
     if(!L.some(function(x){return x.code===e.code&&x.exp===e.exp}))L.push(e);n++});
   sv("db2",DB);show()}
@@ -116,7 +118,7 @@ function toast(m){var t=$("toast");t.textContent=m;t.className="show";clearTimeo
 function render(){
   var tb=$("tbl").tBodies[0];tb.innerHTML="";
   LOG.forEach(function(e,i){var tr=tb.insertRow();if(i===selIdx)tr.className="sel";
-    [i+1,e.code,e.name,e.lot,e.exp,e.t].forEach(function(v){tr.insertCell().textContent=v});
+    [i+1,e.code,e.name,e.lot,e.exp,e.unit||"",e.t].forEach(function(v){tr.insertCell().textContent=v});
     tr.onclick=function(){selIdx=(selIdx===i?-1:i);render()}});
   $("n").textContent=LOG.length;
   $("del").style.display=selIdx>=0?"block":"none"}
@@ -124,7 +126,7 @@ function look(){
   var k=norm($("lot").value),L=DB[k]||[];cur=L.length===1?L[0]:null;
   fill(cur);
   $("msg").textContent=!k?"":(!L.length?"Numéro de lot introuvable":(L.length>1?L.length+" articles pour ce lot : choisissez dans la liste":""));$("msg").className="bad"}
-function fill(e){$("name").value=e?e.name:"";$("code").value=e?e.code:"";$("exp").value=e?e.exp:""}
+function fill(e){$("unit").value=e?(e.unit||UNITS[e.code]||""):"";$("name").value=e?e.name:"";$("code").value=e?e.code:"";$("exp").value=e?e.exp:""}
 function hideSug(){$("sug").style.display="none"}
 function sugg(){
   var v=norm($("lot").value),box=$("sug");box.innerHTML="";
@@ -152,22 +154,22 @@ $("save").onclick=function(){
   if(!cur){$("msg").textContent="Saisissez d'abord un numéro de lot valide";$("msg").className="bad";return}
   var dup=LOG.some(function(e){return e.lot.toLowerCase()===cur.lot.toLowerCase()&&e.code===cur.code});
   if(dup){toast("Lot déjà enregistré : "+cur.lot+" ("+cur.name+")");$("msg").textContent="Ce lot est déjà dans le registre";$("msg").className="bad";return}
-  selIdx=-1;
-  LOG.push({code:cur.code,name:cur.name,lot:cur.lot,exp:cur.exp,t:new Date().toLocaleString("fr-FR")});
+  selIdx=-1;var u=$("unit").value.trim();if(u){UNITS[cur.code]=u;sv("units",UNITS)}
+  LOG.push({code:cur.code,name:cur.name,lot:cur.lot,exp:cur.exp,unit:u,t:new Date().toLocaleString("fr-FR")});
   sv("log",LOG);render();
   $("msg").textContent="Enregistré : "+cur.name;$("msg").className="ok";
-  $("lot").value="";hideSug();cur=null;$("name").value=$("code").value=$("exp").value="";$("lot").focus()};
+  $("lot").value="";hideSug();cur=null;$("name").value=$("code").value=$("exp").value=$("unit").value="";$("lot").focus()};
 $("exp_csv").onclick=function(){
   if(!LOG.length)return;
-  var s="\uFEFF#,Code,Désignation,Numéro de lot,Date de péremption,Date/heure\n";
-  LOG.forEach(function(e,i){s+=[i+1,e.code,e.name,e.lot,e.exp,e.t].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(",")+"\n"});
+  var s="\uFEFF#,Code,Désignation,Numéro de lot,Date de péremption,Unité,Date/heure\n";
+  LOG.forEach(function(e,i){s+=[i+1,e.code,e.name,e.lot,e.exp,e.unit||"",e.t].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(",")+"\n"});
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"}));
   a.download="registre_lots.csv";document.body.appendChild(a);a.click();a.remove()};
 $("del").onclick=function(){
   if(selIdx<0)return;var e=LOG[selIdx];
   if(confirm("Supprimer cette ligne ?\n"+e.lot+" - "+e.name)){LOG.splice(selIdx,1);selIdx=-1;sv("log",LOG);render()}};
 $("clr").onclick=function(){if(confirm("Effacer tout le registre ? Assurez-vous de l'avoir exporté avant.")){LOG=[];selIdx=-1;sv("log",LOG);render()}};
-DB=ld("db2")||{};LOG=ld("log")||[];show();render();
+DB=ld("db2")||{};UNITS=ld("units")||{};LOG=ld("log")||[];show();render();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
 </body>
