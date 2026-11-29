@@ -99,33 +99,37 @@ function loadDB(rows){
   rows.forEach(function(r,i){
     if(r.length<4)return;
     var lot=norm(r[2]); if(!lot||(i==0&&isNaN(parseFloat(r[2]))&&!/\d/.test(r[2])))return;
-    DB[lot]={code:r[0].trim(),name:r[1].trim(),lot:r[2].trim(),exp:r[3].trim()};n++});
-  sv("db",DB);show()}
-function show(){var n=Object.keys(DB).length;$("count").textContent=n?(n+" lots chargés — fonctionne hors ligne"):"Aucune donnée chargée";$("count").className=n?"ok":"bad"}
+    var e={code:r[0].trim(),name:r[1].trim(),lot:r[2].trim(),exp:r[3].trim()};
+    var L=DB[lot]=DB[lot]||[];
+    if(!L.some(function(x){return x.code===e.code&&x.exp===e.exp}))L.push(e);n++});
+  sv("db2",DB);show()}
+function cnt(){var n=0;for(var k in DB)n+=DB[k].length;return n}
+function show(){var n=cnt();$("count").textContent=n?(n+" lignes chargées — fonctionne hors ligne"):"Aucune donnée chargée";$("count").className=n?"ok":"bad"}
 function render(){
   var tb=$("tbl").tBodies[0];tb.innerHTML="";
   LOG.forEach(function(e,i){var tr=tb.insertRow();[i+1,e.code,e.name,e.lot,e.exp,e.t].forEach(function(v){tr.insertCell().textContent=v})});
   $("n").textContent=LOG.length}
 function look(){
-  var k=norm($("lot").value);cur=DB[k]||null;
-  $("name").value=cur?cur.name:"";$("code").value=cur?cur.code:"";$("exp").value=cur?cur.exp:"";
-  $("msg").textContent=k&&!cur?"Numéro de lot introuvable":"";$("msg").className="bad"}
+  var k=norm($("lot").value),L=DB[k]||[];cur=L.length===1?L[0]:null;
+  fill(cur);
+  $("msg").textContent=!k?"":(!L.length?"Numéro de lot introuvable":(L.length>1?L.length+" articles pour ce lot : choisissez dans la liste":""));$("msg").className="bad"}
+function fill(e){$("name").value=e?e.name:"";$("code").value=e?e.code:"";$("exp").value=e?e.exp:""}
 function hideSug(){$("sug").style.display="none"}
 function sugg(){
   var v=norm($("lot").value),box=$("sug");box.innerHTML="";
-  if(v.length<4||DB[v]){hideSug();return}
+  if(v.length<4||(DB[v]&&DB[v].length===1)){hideSug();return}
   var a=[],b=[],c=[];
   for(var k in DB){
-    if(k.indexOf(v)===0)a.push(DB[k]);
-    else if(k.slice(-v.length)===v)b.push(DB[k]);
-    else if(k.indexOf(v)>0)c.push(DB[k])}
+    if(k.indexOf(v)===0)a=a.concat(DB[k]);
+    else if(k.slice(-v.length)===v)b=b.concat(DB[k]);
+    else if(k.indexOf(v)>0)c=c.concat(DB[k])}
   var m=a.concat(b,c).slice(0,40);
   if(!m.length){hideSug();return}
   m.forEach(function(e){
     var d=document.createElement("div");
     d.innerHTML="<b></b><small></small>";
-    d.firstChild.textContent=e.lot;d.lastChild.textContent=e.name+" | "+e.exp;
-    d.onclick=function(){$("lot").value=e.lot;look();hideSug()};
+    d.firstChild.textContent=e.lot;d.lastChild.textContent=e.name+" | "+e.code+" | "+e.exp;
+    d.onclick=function(){$("lot").value=e.lot;cur=e;fill(e);$("msg").textContent="";hideSug()};
     box.appendChild(d)});
   box.style.display="block"}
 $("lot").addEventListener("input",function(){look();sugg()});
@@ -146,7 +150,7 @@ $("exp_csv").onclick=function(){
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"}));
   a.download="registre_lots.csv";document.body.appendChild(a);a.click();a.remove()};
 $("clr").onclick=function(){if(confirm("Effacer tout le registre ? Assurez-vous de l'avoir exporté avant.")){LOG=[];sv("log",LOG);render()}};
-DB=ld("db")||{};LOG=ld("log")||[];show();render();
+DB=ld("db2")||{};LOG=ld("log")||[];show();render();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
 </body>
