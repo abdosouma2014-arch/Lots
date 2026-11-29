@@ -28,6 +28,11 @@ button.sec{background:transparent;color:var(--acc)}
 #setup #count{font-size:12px;margin-top:2px}
 #setup details{font-size:12px;color:var(--mut);margin-top:4px}
 #setup summary{cursor:pointer}
+tbody tr{cursor:pointer}
+tbody tr.sel td{background:var(--acc);color:#fff}
+#del{display:none;background:var(--bad);border-color:var(--bad)}
+#toast{position:fixed;top:12px;inset-inline:12px;max-width:536px;margin-inline:auto;padding:12px 14px;border-radius:8px;background:var(--bad);color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
 .wrap{position:relative}
 #sug{display:none;position:absolute;inset-inline:0;top:100%;z-index:5;max-height:260px;overflow-y:auto;background:var(--card);border:1px solid var(--acc);border-radius:8px;margin-top:2px}
 #sug div{padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -70,14 +75,16 @@ th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left;white-spac
 <div class="card">
   <b>Registre (<span id="n">0</span>)</b>
   <div class="tw"><table id="tbl"><thead><tr><th>#</th><th>Code</th><th>Désignation</th><th>Lot</th><th>Péremption</th><th>Date/heure</th></tr></thead><tbody></tbody></table></div>
+  <button id="del">Supprimer la ligne sélectionnée</button>
   <div class="row">
     <button class="sec" id="exp_csv">Exporter vers Excel</button>
     <button class="sec" id="clr">Effacer le registre</button>
   </div>
 </div>
 
+<div id="toast"></div>
 <script>
-var DB={}, LOG=[], cur=null;
+var DB={}, LOG=[], cur=null, selIdx=-1, tt;
 var $=function(i){return document.getElementById(i)};
 function ld(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -105,10 +112,14 @@ function loadDB(rows){
   sv("db2",DB);show()}
 function cnt(){var n=0;for(var k in DB)n+=DB[k].length;return n}
 function show(){var n=cnt();$("count").textContent=n?(n+" lignes chargées — fonctionne hors ligne"):"Aucune donnée chargée";$("count").className=n?"ok":"bad"}
+function toast(m){var t=$("toast");t.textContent=m;t.className="show";clearTimeout(tt);tt=setTimeout(function(){t.className=""},3500);if(navigator.vibrate)navigator.vibrate(200)}
 function render(){
   var tb=$("tbl").tBodies[0];tb.innerHTML="";
-  LOG.forEach(function(e,i){var tr=tb.insertRow();[i+1,e.code,e.name,e.lot,e.exp,e.t].forEach(function(v){tr.insertCell().textContent=v})});
-  $("n").textContent=LOG.length}
+  LOG.forEach(function(e,i){var tr=tb.insertRow();if(i===selIdx)tr.className="sel";
+    [i+1,e.code,e.name,e.lot,e.exp,e.t].forEach(function(v){tr.insertCell().textContent=v});
+    tr.onclick=function(){selIdx=(selIdx===i?-1:i);render()}});
+  $("n").textContent=LOG.length;
+  $("del").style.display=selIdx>=0?"block":"none"}
 function look(){
   var k=norm($("lot").value),L=DB[k]||[];cur=L.length===1?L[0]:null;
   fill(cur);
@@ -139,6 +150,9 @@ $("file").addEventListener("change",function(e){
   fr.onload=function(){loadDB(parseCSV(fr.result))};fr.readAsText(f,"UTF-8")});
 $("save").onclick=function(){
   if(!cur){$("msg").textContent="Saisissez d'abord un numéro de lot valide";$("msg").className="bad";return}
+  var dup=LOG.some(function(e){return e.lot.toLowerCase()===cur.lot.toLowerCase()&&e.code===cur.code});
+  if(dup){toast("Lot déjà enregistré : "+cur.lot+" ("+cur.name+")");$("msg").textContent="Ce lot est déjà dans le registre";$("msg").className="bad";return}
+  selIdx=-1;
   LOG.push({code:cur.code,name:cur.name,lot:cur.lot,exp:cur.exp,t:new Date().toLocaleString("fr-FR")});
   sv("log",LOG);render();
   $("msg").textContent="Enregistré : "+cur.name;$("msg").className="ok";
@@ -149,7 +163,10 @@ $("exp_csv").onclick=function(){
   LOG.forEach(function(e,i){s+=[i+1,e.code,e.name,e.lot,e.exp,e.t].map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(",")+"\n"});
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"}));
   a.download="registre_lots.csv";document.body.appendChild(a);a.click();a.remove()};
-$("clr").onclick=function(){if(confirm("Effacer tout le registre ? Assurez-vous de l'avoir exporté avant.")){LOG=[];sv("log",LOG);render()}};
+$("del").onclick=function(){
+  if(selIdx<0)return;var e=LOG[selIdx];
+  if(confirm("Supprimer cette ligne ?\n"+e.lot+" - "+e.name)){LOG.splice(selIdx,1);selIdx=-1;sv("log",LOG);render()}};
+$("clr").onclick=function(){if(confirm("Effacer tout le registre ? Assurez-vous de l'avoir exporté avant.")){LOG=[];selIdx=-1;sv("log",LOG);render()}};
 DB=ld("db2")||{};LOG=ld("log")||[];show();render();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
